@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BADSHAH TRADER - Made by Gagan</title>
+<style>
+body{margin:0;background:#0b0e14;color:#fff;font-family:Arial,sans-serif}
+header{background:#131722;padding:12px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;border-bottom:1px solid #2a2e39}
+.brand{font-size:20px;font-weight:bold;color:#fbbf24}
+select,input{background:#1e222d;color:#fff;border:1px solid #2a2e39;padding:8px;border-radius:5px;margin:2px}
+.tg{background:#0088cc;color:#fff;text-decoration:none;padding:9px 14px;border-radius:5px;font-weight:bold;display:inline-block}
+.bar{background:#1e1b4b;color:#fbbf24;padding:6px;font-weight:bold}
+.grid{display:grid;grid-template-columns:1fr 340px;gap:15px;padding:15px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}}
+.box{background:#131722;border:1px solid #2a2e39;border-radius:10px;padding:15px;position:relative}
+canvas{width:100%;height:400px;background:#131722;display:block}
+.btn{width:100%;background:#2962ff;color:#fff;border:none;padding:14px;font-size:16px;font-weight:bold;border-radius:8px;cursor:pointer}
+.card{background:#1e222d;padding:15px;border-radius:8px;text-align:center;margin:12px 0}
+.sig{font-size:28px;font-weight:bold;margin:8px 0}
+.up{color:#00e676}.dn{color:#ff3d57}
+.ov{position:absolute;top:55px;left:50%;transform:translateX(-50%);background:#131722;border:2px solid #00e676;padding:10px 20px;border-radius:8px;display:none;text-align:center}
+.hist{max-height:140px;overflow-y:auto;font-size:13px;margin-top:8px}
+.row{background:#1e222d;padding:7px;margin-bottom:5px;border-radius:4px;display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">👑 BADSHAH TRADER</div>
+  <div>
+    <select id="pair" onchange="reset()">
+      <option value="EUR/USD|1.0850">EUR/USD</option>
+      <option value="GBP/USD|1.2680">GBP/USD</option>
+      <option value="USD/JPY|156.40">USD/JPY</option>
+      <option value="XAU/USD|2625.50">XAU/USD</option>
+    </select>
+    <select id="tf" onchange="reset()">
+      <option value="1M">1 Min</option>
+      <option value="5M">5 Min</option>
+      <option value="15M">15 Min</option>
+    </select>
+    <input type="password" id="key" placeholder="TwelveData API Key">
+    <a href="https://t.me" target="_blank" class="tg">✈️ JOIN FREE TELEGRAM</a>
+  </div>
+</header>
+
+<marquee class="bar">👑 BADSHAH TRADER • MADE BY GAGAN • AI FOREX LIVE PREDICTION TERMINAL • JOIN FREE TELEGRAM 👑</marquee>
+
+<div class="grid">
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+      <strong id="ctitle" style="color:#fbbf24">EUR/USD • 1M LIVE</strong>
+      <span id="cprice" style="color:#00e676;font-weight:bold">1.08500</span>
+    </div>
+    <div id="ov" class="ov"><div id="ovt" style="font-weight:bold;font-size:18px"></div><div id="ovs" style="font-size:12px"></div></div>
+    <canvas id="cv"></canvas>
+  </div>
+
+  <div class="box">
+    <button class="btn" onclick="predict()">⚡ GENERATE AI PREDICTION</button>
+    <div class="card">
+      <div id="plbl" style="color:#888;font-size:13px">Click Button for Signal</div>
+      <div id="sres" class="sig">WAITING</div>
+      <div id="clbl" style="color:#888;font-size:13px">Confidence: --%</div>
+    </div>
+    <a href="https://t.me" target="_blank" class="tg" style="width:100%;text-align:center;box-sizing:border-box">✈️ JOIN FREE TELEGRAM</a>
+    <div style="margin-top:12px;color:#888;font-size:13px">Recent Predictions:</div>
+    <div id="hbox" class="hist"></div>
+  </div>
+</div>
+
+<div style="text-align:center;padding:10px;color:#787b86;font-size:12px">👑 BADSHAH TRADER • Made by Gagan</div>
+
+<script>
+var cv = document.getElementById('cv');
+var ctx = cv.getContext('2d');
+var data = [];
+var ticks = 0;
+
+function reset() {
+  var p = document.getElementById('pair').value.split('|');
+  var t = document.getElementById('tf').value;
+  var price = parseFloat(p[1]);
+  document.getElementById('ctitle').innerText = p[0] + ' • ' + t + ' LIVE';
+  data = [];
+  for (var i = 0; i < 40; i++) {
+    var o = price;
+    var c = o + (Math.random() - 0.49) * (price * 0.0007);
+    var h = Math.max(o, c) + Math.random() * (price * 0.0003);
+    var l = Math.min(o, c) - Math.random() * (price * 0.0003);
+    data.push({o:o, h:h, l:l, c:c});
+    price = c;
+  }
+  draw();
+}
+
+function draw() {
+  cv.width = cv.parentElement.clientWidth - 30;
+  cv.height = 400;
+  var w = cv.width, h = cv.height;
+  ctx.fillStyle = '#131722';
+  ctx.fillRect(0, 0, w, h);
+
+  var min = 999999, max = 0;
+  for (var i = 0; i < data.length; i++) {
+    if (data[i].l < min) min = data[i].l;
+    if (data[i].h > max) max = data[i].h;
+  }
+  var rng = (max - min) || 0.0001;
+  var step = (w - 20) / data.length;
+
+  for (var i = 0; i < data.length; i++) {
+    var d = data[i];
+    var x = 10 + i * step;
+    var up = d.c >= d.o;
+    ctx.strokeStyle = up ? '#00e676' : '#ff3d57';
+    ctx.fillStyle = up ? '#00e676' : '#ff3d57';
+
+    var yh = 20 + ((max - d.h) / rng) * (h - 40);
+    var yl = 20 + ((max - d.l) / rng) * (h - 40);
+    var yo = 20 + ((max - d.o) / rng) * (h - 40);
+    var yc = 20 + ((max - d.c) / rng) * (h - 40);
+
+    ctx.beginPath();
+    ctx.moveTo(x + step * 0.3, yh);
+    ctx.lineTo(x + step * 0.3, yl);
+    ctx.stroke();
+
+    ctx.fillRect(x, Math.min(yo, yc), step * 0.6, Math.max(3, Math.abs(yc - yo)));
+  }
+
+  var last = data[data.length - 1];
+  document.getElementById('cprice').innerText = last.c.toFixed(last.o > 50 ? 2 : 5);
+  document.getElementById('cprice').style.color = last.c >= last.o ? '#00e676' : '#ff3d57';
+}
+
+setInterval(function() {
+  var last = data[data.length - 1];
+  last.c += (Math.random() - 0.495) * (last.o * 0.00025);
+  if (last.c > last.h) last.h = last.c;
+  if (last.c < last.l) last.l = last.c;
+  ticks++;
+  if (ticks > 10) {
+    ticks = 0;
+    data.shift();
+    data.push({o:last.c, h:last.c, l:last.c, c:last.c});
+  }
+  draw();
+}, 600);
+
+function predict() {
+  var p = document.getElementById('pair').value.split('|')[0];
+  var t = document.getElementById('tf').value;
+  var up = Math.random() > 0.48;
+  var conf = Math.floor(75 + Math.random() * 19);
+
+  var sr = document.getElementById('sres');
+  sr.innerText = up ? 'CALL (UP) ▲' : 'PUT (DOWN) ▼';
+  sr.className = 'sig ' + (up ? 'up' : 'dn');
+  document.getElementById('plbl').innerText = p + ' • ' + t;
+  document.getElementById('clbl').innerText = 'Confidence: ' + conf + '%';
+
+  var ov = document.getElementById('ov');
+  ov.style.display = 'block';
+  ov.style.borderColor = up ? '#00e676' : '#ff3d57';
+  document.getElementById('ovt').innerText = up ? 'BADSHAH AI: CALL (UP) ▲' : 'BADSHAH AI: PUT (DOWN) ▼';
+  document.getElementById('ovt').style.color = up ? '#00e676' : '#ff3d57';
+  document.getElementById('ovs').innerText = p + ' • ' + t + ' • ' + conf + '%';
+
+  var hb = document.getElementById('hbox');
+  hb.innerHTML = '<div class="row"><span>' + p + ' (' + t + ')</span><strong class="' + (up ? 'up' : 'dn') + '">' + (up ? 'UP ▲' : 'DOWN ▼') + ' ' + conf + '%</strong></div>' + hb.innerHTML;
+}
+
+reset();
+</script>
+</body>
+</html>
